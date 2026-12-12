@@ -1,5 +1,6 @@
 #pragma once
 
+#include <BibleBackRoute.h>
 #include <CrossPointSettings.h>
 #include <GfxRenderer.h>
 #include <HalGPIO.h>
@@ -254,6 +255,7 @@ struct BackNavCallback {
 // Short press (< GO_BACK_OR_HOME_MS):
 // - default: go home
 // - with backShortToFileBrowser: go to file browser.
+// In Bible Mode the press that goes home opens the Section Selector and the other goes home.
 inline bool handleBackNavigation(const MappedInputManager& mappedInput, ActivityManager& activityManager,
                                  const char* filePath, BackNavCallback goHome) {
   // The reading surface deliberately has no left-edge swipe-to-exit path: in
@@ -271,10 +273,16 @@ inline bool handleBackNavigation(const MappedInputManager& mappedInput, Activity
   if (!backTriggered) return false;
 
   const bool longPress = mappedInput.getHeldTime() >= GO_BACK_OR_HOME_MS;
-  if (longPress != SETTINGS.backShortToFileBrowser) {
-    activityManager.goToFileBrowser(filePath);
-  } else {
-    goHome.fn(goHome.ctx);
+  switch (bible::readerBackDestination(filePath, longPress, SETTINGS.backShortToFileBrowser)) {
+    case bible::BackDestination::FileBrowser:
+      activityManager.goToFileBrowser(filePath);
+      break;
+    case bible::BackDestination::BibleSections:
+      activityManager.goToBible();
+      break;
+    case bible::BackDestination::Home:
+      goHome.fn(goHome.ctx);
+      break;
   }
   return true;
 }
