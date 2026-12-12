@@ -764,3 +764,24 @@ Book moves rename the store and its `.deleted` journal (plus recovery sidecars)
 together. The stored source path is informational and is refreshed on the next
 save; the current file path selects the store. Local book deletion cleans up all
 of these sidecars but preserves the independent `My Clippings.txt` export.
+
+## Bible Index (`/.crosspoint/epub_<path-hash>/bible_index.bin`)
+
+Written and read by `lib/Bible/BibleIndexFile.cpp`. It lives in the Bible's own
+book cache folder (`/jw/nwt_E.epub`), so the reader's "Delete Cache" removes it
+and the next visit to the Bible screens rebuilds it from the EPUB's
+`biblebooknav.xhtml` and `biblechapternav*.xhtml` pages.
+
+### Version 1
+
+All values are little-endian.
+
+| Offset | Type | Contents |
+|---|---|---|
+| 0 | u8 | Format version (`BIBLE_INDEX_VERSION`) |
+| 1 | u32 | Byte size of the Bible EPUB the index was built from |
+| 5 | u16 | Chapter count, always 1189 |
+| 7 | u16 × 1189 | Spine index of each chapter, Genesis 1 to Revelation 22 |
+
+The file is rejected and rebuilt when the version, EPUB size, chapter count or
+file length differ, or when the spine indices are not strictly increasing.
